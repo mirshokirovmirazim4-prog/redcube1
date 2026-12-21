@@ -32,6 +32,8 @@ final class CubeEffect {
 	private final double startY;   // center height of the big cube
 	private final double groundY;  // top of the ground below the victim
 
+	private SolidPanels panels;    // null = particle fallback
+
 	private int age = 0;
 	private double fallVel = 0;
 	private double curY;
@@ -45,6 +47,7 @@ final class CubeEffect {
 		this.startY = y + 1.0;
 		this.groundY = findGround(level, x, y, z);
 		this.curY = startY;
+		this.panels = SolidPanels.create(level, cx, startY, cz, BIG, BIG + START_OFFSET);
 		level.playLocalSound(x, y, z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.5f, false);
 	}
 
@@ -59,8 +62,24 @@ final class CubeEffect {
 		return y;
 	}
 
+	/** Removes the solid panels (also used when the world changes). */
+	void cancel() {
+		if (panels != null) {
+			panels.destroy();
+			panels = null;
+		}
+	}
+
 	/** @return true when the effect is finished. */
 	boolean tick() {
+		boolean done = step();
+		if (done) {
+			cancel();
+		}
+		return done;
+	}
+
+	private boolean step() {
 		age++;
 
 		if (age <= APPROACH) {
@@ -68,7 +87,7 @@ final class CubeEffect {
 			double t = age / (double) APPROACH;
 			double e = 1 - Math.pow(1 - t, 3); // ease-out
 			double dist = BIG + (1 - e) * START_OFFSET;
-			drawCube(cx, startY, cz, BIG, dist, 0.4, RED);
+			show(cx, startY, cz, BIG, dist, 0.4, RED);
 			if (age == APPROACH) {
 				level.playLocalSound(cx, startY, cz, SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 1.5f, 0.5f, false);
 				level.playLocalSound(cx, startY, cz, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 1.0f, 0.6f, false);
@@ -78,8 +97,8 @@ final class CubeEffect {
 
 		int a = age - APPROACH;
 		if (a <= HOLD) {
-			// sealed cube pulses
-			drawCube(cx, startY, cz, BIG, BIG, 0.4, (a % 4 < 2) ? RED : DARK);
+			// sealed cube
+			show(cx, startY, cz, BIG, BIG, 0.4, (a % 4 < 2) ? RED : DARK);
 			return false;
 		}
 
@@ -87,7 +106,7 @@ final class CubeEffect {
 		if (a <= SHRINK) {
 			double t = a / (double) SHRINK;
 			double half = Mth.lerp(t * t, BIG, SMALL);
-			drawCube(cx, startY, cz, half, half, 0.25, RED);
+			show(cx, startY, cz, half, half, 0.25, RED);
 			if (a == 1) {
 				level.playLocalSound(cx, startY, cz, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2f, 0.7f, false);
 			}
@@ -110,13 +129,24 @@ final class CubeEffect {
 					level.addParticle(ParticleTypes.POOF, cx, groundY + 0.1, cz, Math.cos(ang) * sp, 0.03, Math.sin(ang) * sp);
 				}
 			}
-			drawCube(cx, curY, cz, SMALL, SMALL, 0.2, RED);
+			show(cx, curY, cz, SMALL, SMALL, 0.2, RED);
 			return false;
 		}
 
 		// resting on the ground for a moment
-		drawCube(cx, curY, cz, SMALL, SMALL, 0.2, DARK);
+		show(cx, curY, cz, SMALL, SMALL, 0.2, DARK);
 		return age - landedAge > REST;
+	}
+
+	/** Draws the cube as solid panels, or as particles if solid panels are not available. */
+	private void show(double x, double y, double z, double half, double dist, double step, DustParticleOptions opt) {
+		if (panels != null) {
+			if (panels.update(x, y, z, half, dist)) {
+				return;
+			}
+			cancel();
+		}
+		drawCube(x, y, z, half, dist, step, opt);
 	}
 
 	private void drawCube(double x, double y, double z, double half, double dist, double step, DustParticleOptions opt) {
