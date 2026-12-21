@@ -18,6 +18,9 @@ import net.minecraft.world.entity.player.Player;
 public class RedCubeClient implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("redcube");
 
+	/** true = effect also plays when YOU die (handy for testing with /kill). */
+	private static final boolean EFFECT_ON_SELF = true;
+
 	/** Players who are already dead and had the effect played. */
 	private final Set<UUID> handled = new HashSet<>();
 	private final List<CubeEffect> effects = new ArrayList<>();
@@ -29,21 +32,28 @@ public class RedCubeClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 	}
 
+	private void clearAll() {
+		for (CubeEffect e : effects) {
+			e.cancel();
+		}
+		effects.clear();
+		handled.clear();
+	}
+
 	private void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
 		if (level == null || mc.player == null) {
-			handled.clear();
-			effects.clear();
+			clearAll();
 			lastLevel = null;
 			return;
 		}
 		if (level != lastLevel) { // changed dimension / world
-			handled.clear();
-			effects.clear();
+			clearAll();
 			lastLevel = level;
 		}
 
 		for (Player p : level.players()) {
+			if (!EFFECT_ON_SELF && p == mc.player) continue;
 			if (p.isDeadOrDying()) {
 				if (handled.add(p.getUUID())) {
 					LOGGER.info("[RedCube] effect started");
