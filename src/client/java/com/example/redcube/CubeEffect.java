@@ -105,8 +105,8 @@ final class CubeEffect {
 				landedAge = age;
 				level.playLocalSound(cx, groundY, cz, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.4f, 0.6f, false);
 				for (int i = 0; i < 24; i++) {
-					double ang = level.random.nextDouble() * Math.PI * 2;
-					double sp = 0.05 + level.random.nextDouble() * 0.12;
+					double ang = level.getRandom().nextDouble() * Math.PI * 2;
+					double sp = 0.05 + level.getRandom().nextDouble() * 0.12;
 					level.addParticle(ParticleTypes.POOF, cx, groundY + 0.1, cz, Math.cos(ang) * sp, 0.03, Math.sin(ang) * sp);
 				}
 			}
