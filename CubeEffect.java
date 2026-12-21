@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * 3D cracks and spikes grow out of the ground around the cube.
  * If 3D models are not possible, particles are used instead.
  */
-final class CubeEffect {
+final class CubeEffect implements DeathAnimation {
 	// phase lengths in ticks
 	private static final int BURST = 16;      // blades
 	private static final int APPROACH = 16;
@@ -96,7 +96,7 @@ final class CubeEffect {
 		level.playLocalSound(x, y, z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.5f, false);
 	}
 
-	private static double findGround(ClientLevel level, double x, double y, double z) {
+	static double findGround(ClientLevel level, double x, double y, double z) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(y), Mth.floor(z));
 		for (int i = 0; i < 64; i++) {
 			if (!level.getBlockState(pos).isAir()) {
@@ -108,7 +108,8 @@ final class CubeEffect {
 	}
 
 	/** Removes everything this effect created (also used when the world changes). */
-	void cancel() {
+	@Override
+	public void cancel() {
 		if (panels != null) {
 			panels.destroy();
 			panels = null;
@@ -118,7 +119,8 @@ final class CubeEffect {
 	}
 
 	/** @return true when the effect is finished. */
-	boolean tick() {
+	@Override
+	public boolean tick() {
 		boolean done = step();
 		if (done) {
 			cancel();

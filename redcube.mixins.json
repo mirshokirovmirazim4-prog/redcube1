@@ -3,7 +3,8 @@
   "package": "com.example.redcube.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "ClientLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

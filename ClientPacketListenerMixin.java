@@ -22,7 +22,7 @@ public class ClientPacketListenerMixin {
 		if (mc.level == null) return;
 		Entity e = packet.getEntity(mc.level);
 		if (e instanceof Player p) {
-			RedCubeClient.onPlayerDeath(p.getX(), p.getY(), p.getZ());
+			RedCubeClient.onPlayerDeath(p);
 		}
 	}
 }

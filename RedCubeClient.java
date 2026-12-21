@@ -10,37 +10,45 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class RedCubeClient implements ClientModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("redcube");
 
 	/** Performance limits (good for weak PCs). */
-	private static final int MAX_EFFECTS = 2;          // at most this many cubes at once
+	private static final int MAX_EFFECTS = 2;          // at most this many effects at once
 	private static final double MAX_DISTANCE = 48.0;   // ignore deaths farther than this (blocks)
 
-	/** Death positions received from the server, waiting to be turned into effects. */
-	private static final List<double[]> PENDING = new ArrayList<>();
+	/** Одна смерть: где она случилась и кто умер. */
+	private record Death(double x, double y, double z, Entity victim) {
+	}
 
-	private final List<CubeEffect> effects = new ArrayList<>();
+	/** Deaths received from the server, waiting to be turned into effects. */
+	private static final List<Death> PENDING = new ArrayList<>();
+
+	private final List<DeathAnimation> effects = new ArrayList<>();
 	private ClientLevel lastLevel;
 
 	/** Called by the mixin when the server says a player died. */
-	public static void onPlayerDeath(double x, double y, double z) {
-		PENDING.add(new double[] { x, y, z });
+	public static void onPlayerDeath(Player victim) {
+		PENDING.add(new Death(victim.getX(), victim.getY(), victim.getZ(), victim));
 	}
 
 	@Override
 	public void onInitializeClient() {
+		RedCubeConfig.load();
 		LOGGER.info("[RedCube] mod loaded");
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 	}
 
 	private void clearAll() {
-		for (CubeEffect e : effects) {
+		for (DeathAnimation e : effects) {
 			e.cancel();
 		}
 		effects.clear();
 		PENDING.clear();
+		FrozenBodies.clear();
 	}
 
 	private void tick(Minecraft mc) {
@@ -55,17 +63,17 @@ public class RedCubeClient implements ClientModInitializer {
 			lastLevel = level;
 		}
 
-		for (double[] d : PENDING) {
-			boolean near = mc.player.distanceToSqr(d[0], d[1], d[2]) <= MAX_DISTANCE * MAX_DISTANCE;
+		for (Death d : PENDING) {
+			boolean near = mc.player.distanceToSqr(d.x(), d.y(), d.z()) <= MAX_DISTANCE * MAX_DISTANCE;
 			if (near && effects.size() < MAX_EFFECTS) {
-				LOGGER.info("[RedCube] effect started");
-				effects.add(new CubeEffect(level, d[0], d[1], d[2]));
+				LOGGER.info("[RedCube] effect started: {}", RedCubeConfig.animation());
+				effects.add(RedCubeConfig.animation().create(level, d.x(), d.y(), d.z(), d.victim()));
 			}
 		}
 		PENDING.clear();
 
 		if (!effects.isEmpty()) {
-			effects.removeIf(CubeEffect::tick);
+			effects.removeIf(DeathAnimation::tick);
 		}
 	}
 }
