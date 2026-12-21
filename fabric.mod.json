@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "redcube",
+  "version": "${version}",
+  "name": "Red Cube",
+  "description": "Anime-style sealing cube effect when a player dies nearby (client-side only).",
+  "environment": "client",
+  "entrypoints": {
+    "client": [ "com.example.redcube.RedCubeClient" ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
