@@ -1,9 +1,5 @@
-# red cube
+# Red Cube
 
-## Setup
+Клиентский Fabric-мод для Minecraft 26.3: когда рядом умирает игрок, появляется эффект «печати» — красные лезвия, куб, трещины.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
-
-## License
-
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+Готовый .jar собирается автоматически: вкладка **Actions** → последний запуск → **Artifacts** → `redcube-mod`.
